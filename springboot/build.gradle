@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.2'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    runtimeOnly 'com.h2database:h2'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Every demo is its own Spring Boot application with its own main class, so there is no single "the" main class.
+bootJar {
+    enabled = false
+}
+jar {
+    enabled = true
+}
+
+def demos = [
+        transactional : 'demos.transactional.TransactionalSelfInvocationDemo',
+        singleton     : 'demos.singleton.SingletonStateDemo',
+        lazyloading   : 'demos.lazyloading.LazyLoadingDemo',
+        advice        : 'demos.advice.ControllerAdviceDemo',
+        securitychain : 'demos.security.SecurityFilterChainDemo'
+]
+
+// ./gradlew runTransactional, runSingleton, runLazyloading, runAdvice, runSecuritychain
+demos.each { name, mainClassName ->
+    tasks.register("run${name.capitalize()}", JavaExec) {
+        group = 'demos'
+        description = "Runs the ${name} demo and prints the bug and then the fix"
+        classpath = sourceSets.main.runtimeClasspath
+        mainClass = mainClassName
+    }
+}
+
+// ./gradlew bootRun -Pdemo=advice   (default: transactional)
+bootRun {
+    mainClass = demos[project.findProperty('demo') ?: 'transactional']
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = false
+    }
+}
