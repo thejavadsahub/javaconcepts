@@ -1,0 +1,4 @@
+# Keep the Gradle wrapper working on every operating system
+springboot/gradlew text eol=lf
+springboot/gradlew.bat text eol=crlf
+*.jar binary
